@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const G = require('./ghostscan.js');
+
+const args = process.argv.slice(2);
+const opt = { json: false, fix: false, failOn: 'medium', comments: false, files: [] };
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === '--json') opt.json = true;
+  else if (a === '--fix') opt.fix = true;
+  else if (a === '--remove-comments') opt.comments = true;
+  else if (a === '--fail-on') opt.failOn = args[++i];
+  else if (a === '-h' || a === '--help') { help(); process.exit(0); }
+  else opt.files.push(a);
+}
+function help() {
+  console.log(`ghostscan - find invisible and look-alike characters hiding in text
+
+Usage: ghostscan [options] [file|dir ...]     (reads stdin if no path)
+  --json              machine-readable output
+  --fix               rewrite files with hidden characters removed
+  --remove-comments   with --fix, also delete HTML comments
+  --fail-on LEVEL     exit 1 at this severity or above: high | medium | low | none (default medium)`);
+}
+if (!['high', 'medium', 'low', 'none'].includes(opt.failOn)) { console.error('bad --fail-on'); process.exit(2); }
+
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next']);
+function walk(p, out) {
+  let st; try { st = fs.statSync(p); } catch (e) { console.error('cannot read ' + p); return; }
+  if (st.isDirectory()) {
+    for (const n of fs.readdirSync(p)) if (!SKIP.has(n)) walk(path.join(p, n), out);
+  } else if (st.size < 5e6) out.push(p);
+}
+function isText(buf) {
+  const n = Math.min(buf.length, 4096);
+  for (let i = 0; i < n; i++) if (buf[i] === 0) return false;
+  return true;
+}
+
+const inputs = [];
+if (opt.files.length === 0) inputs.push({ name: '<stdin>', text: fs.readFileSync(0, 'utf8') });
+else {
+  const list = []; opt.files.forEach(f => walk(f, list));
+  for (const f of list) { const b = fs.readFileSync(f); if (isText(b)) inputs.push({ name: f, text: b.toString('utf8') }); }
+}
+
+let worst = 0, total = 0; const report = [];
+for (const inp of inputs) {
+  const r = G.scan(inp.text);
+  if (r.clean) continue;
+  total += r.findings.length;
+  worst = Math.max(worst, G.SEV[r.worst]);
+  report.push({ file: inp.name, worst: r.worst, findings: r.findings.map(f => ({ line: f.line, col: f.col, type: f.type, severity: f.severity, label: f.label, count: f.count, decoded: f.decoded || undefined, word: f.word, suggested: f.suggested, comment: f.comment })) });
+  if (opt.fix && inp.name !== '<stdin>') fs.writeFileSync(inp.name, G.clean(inp.text, { removeComments: opt.comments }));
+}
+if (opt.json) console.log(JSON.stringify({ scanned: inputs.length, findings: total, files: report }, null, 2));
+else {
+  const color = process.stdout.isTTY ? { high: '\x1b[31m', medium: '\x1b[33m', low: '\x1b[90m', off: '\x1b[0m' } : { high: '', medium: '', low: '', off: '' };
+  for (const f of report) for (const x of f.findings) {
+    let line = `${f.file}:${x.line}:${x.col}  ${color[x.severity]}${x.severity.toUpperCase().padEnd(6)}${color.off} ${x.label}` + (x.count > 1 ? ` x${x.count}` : '');
+    if (x.decoded) line += `\n    hidden message: "${G.printable(x.decoded)}"`;
+    if (x.word) line += `: "${x.word}" -> "${x.suggested}"`;
+    if (x.comment) line += `: <!-- ${x.comment.replace(/\s+/g, ' ').slice(0, 120)} -->`;
+    console.log(line);
+  }
+  console.log(`\nScanned ${inputs.length} file(s), ${total} finding(s)${opt.fix ? ' (cleaned)' : ''}.`);
+}
+const need = { high: 3, medium: 2, low: 1, none: 99 }[opt.failOn];
+process.exit(!opt.fix && worst >= need ? 1 : 0);

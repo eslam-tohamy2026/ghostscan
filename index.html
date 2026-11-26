@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ghostscan - see the text you can't see</title>
+<meta name="description" content="Offline tool that reveals invisible Unicode, hidden prompt injection, bidi tricks and look-alike letters in pasted text or files.">
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--fg:#e6edf3;--mut:#8b949e;--hi:#ff5c5c;--med:#f0b429;--low:#6e7b8b;--ok:#3fb950;--acc:#7c9cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px 28px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline}
+h1{margin:0;font-size:24px;letter-spacing:-.3px}h1 span{color:var(--acc)}
+header p{margin:0;color:var(--mut);flex:1;min-width:260px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 28px}
+button{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:600}
+#banner{margin:6px 28px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+#banner.bad{border-color:var(--hi);background:#2a1517}#banner.warn{border-color:var(--med);background:#2a2412}#banner.good{border-color:var(--ok);background:#12231a}
+#banner b{font-size:16px}
+.decoded{margin-top:10px;padding:10px 12px;background:#0b0e13;border-left:3px solid var(--hi);border-radius:4px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.decoded small{display:block;color:var(--mut);font-family:system-ui;margin-bottom:4px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 28px 14px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:300px}
+.pane h2{margin:0;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);border-bottom:1px solid var(--line)}
+textarea,#view{flex:1;margin:0;padding:12px 14px;background:transparent;color:var(--fg);border:0;outline:0;resize:none;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow:auto;min-height:260px;max-height:420px}
+.m{border-radius:3px;padding:0 3px;margin:0 1px;font-size:11px;font-weight:600;white-space:nowrap}
+.m.high{background:var(--hi);color:#200}.m.medium{background:var(--med);color:#221800}.m.low{background:var(--low);color:#fff}
+.h{background:#ff5c5c33;outline:1px solid var(--hi);border-radius:3px}
+.c{background:#f0b42933;outline:1px solid var(--med);border-radius:3px}
+section{margin:0 28px 28px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+section h2{margin:0;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:8px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;text-transform:uppercase}
+.tag.high{background:var(--hi);color:#200}.tag.medium{background:var(--med);color:#221800}.tag.low{background:var(--low);color:#fff}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#c9d1d9}
+footer{padding:0 28px 30px;color:var(--mut);font-size:13px}
+#drop{outline:2px dashed var(--acc);outline-offset:-6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ghost<span>scan</span></h1>
+  <p>Paste text or drop files. Reveals invisible characters, hidden prompt injection, bidi tricks and look-alike letters. Runs in your browser, nothing is uploaded.</p>
+</header>
+<div class="bar">
+  <button id="sample">Load a poisoned sample</button>
+  <button id="file">Open files…</button>
+  <button class="primary" id="cleanBtn">Clean and copy</button>
+  <button id="clear">Clear</button>
+  <input type="file" id="picker" multiple hidden>
+</div>
+<div id="banner" class="good"><b>Waiting for text</b></div>
+<main>
+  <div class="pane"><h2>Input</h2><textarea id="inp" spellcheck="false" placeholder="Paste a README, prompt, CLAUDE.md, code or an email here. Or drop a file anywhere."></textarea></div>
+  <div class="pane"><h2>What is really in it</h2><div id="view"></div></div>
+</main>
+<section><h2>Findings</h2><div id="findings"></div></section>
+<footer>Markers: <span class="m high">high</span> <span class="m medium">medium</span> <span class="m low">low</span>. Arabic and Persian joiners and emoji sequences are not flagged. Detection is pattern based, so it can miss novel tricks.</footer>
+<script src="ghostscan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

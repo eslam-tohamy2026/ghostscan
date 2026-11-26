@@ -1,0 +1,10 @@
+{
+  "name": "ghostscan",
+  "version": "1.0.0",
+  "description": "Find invisible Unicode, hidden prompt injection, bidi tricks and look-alike letters in text and files. Offline.",
+  "bin": { "ghostscan": "cli.js" },
+  "main": "ghostscan.js",
+  "scripts": { "test": "node test.js" },
+  "license": "MIT",
+  "keywords": ["unicode", "prompt-injection", "security", "trojan-source", "ascii-smuggling", "linter"]
+}
