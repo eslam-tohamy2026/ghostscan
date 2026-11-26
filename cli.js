@@ -13,6 +13,9 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--remove-comments') opt.comments = true;
   else if (a === '--fail-on') opt.failOn = args[++i];
   else if (a === '-h' || a === '--help') { help(); process.exit(0); }
+  else if (a === '-v' || a === '--version') { console.log(require('./package.json').version); process.exit(0); }
+  else if (a === '--') { opt.files.push(...args.slice(i + 1)); break; }
+  else if (a.startsWith('-') && a.length > 1) { console.error('ghostscan: unknown option ' + a + ' (try --help)'); process.exit(2); }
   else opt.files.push(a);
 }
 function help() {
@@ -22,13 +25,19 @@ Usage: ghostscan [options] [file|dir ...]     (reads stdin if no path)
   --json              machine-readable output
   --fix               rewrite files with hidden characters removed
   --remove-comments   with --fix, also delete HTML comments
-  --fail-on LEVEL     exit 1 at this severity or above: high | medium | low | none (default medium)`);
+  --fail-on LEVEL     exit 1 at this severity or above: high | medium | low | none (default medium)
+  -v, --version       print version
+
+Exit codes: 0 clean, 1 findings at or above --fail-on, 2 usage or read error.
+With --fix and no path, the cleaned text is written to stdout.`);
 }
 if (!['high', 'medium', 'low', 'none'].includes(opt.failOn)) { console.error('bad --fail-on'); process.exit(2); }
 
+if (opt.files.length === 0 && process.stdin.isTTY) { help(); process.exit(2); }
+let readErrors = 0;
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next']);
 function walk(p, out) {
-  let st; try { st = fs.statSync(p); } catch (e) { console.error('cannot read ' + p); return; }
+  let st; try { st = fs.statSync(p); } catch (e) { console.error('ghostscan: cannot read ' + p); readErrors++; return; }
   if (st.isDirectory()) {
     for (const n of fs.readdirSync(p)) if (!SKIP.has(n)) walk(path.join(p, n), out);
   } else if (st.size < 5e6) out.push(p);
@@ -49,13 +58,15 @@ else {
 let worst = 0, total = 0; const report = [];
 for (const inp of inputs) {
   const r = G.scan(inp.text);
+  if (opt.fix && inp.name === '<stdin>') { process.stdout.write(G.clean(inp.text, { removeComments: opt.comments })); continue; }
   if (r.clean) continue;
   total += r.findings.length;
   worst = Math.max(worst, G.SEV[r.worst]);
   report.push({ file: inp.name, worst: r.worst, findings: r.findings.map(f => ({ line: f.line, col: f.col, type: f.type, severity: f.severity, label: f.label, count: f.count, decoded: f.decoded || undefined, word: f.word, suggested: f.suggested, comment: f.comment })) });
-  if (opt.fix && inp.name !== '<stdin>') fs.writeFileSync(inp.name, G.clean(inp.text, { removeComments: opt.comments }));
+  if (opt.fix) fs.writeFileSync(inp.name, G.clean(inp.text, { removeComments: opt.comments }));
 }
-if (opt.json) console.log(JSON.stringify({ scanned: inputs.length, findings: total, files: report }, null, 2));
+if (opt.fix && inputs.length === 1 && inputs[0].name === '<stdin>') { /* cleaned text already on stdout */ }
+else if (opt.json) console.log(JSON.stringify({ scanned: inputs.length, findings: total, files: report }, null, 2));
 else {
   const color = process.stdout.isTTY ? { high: '\x1b[31m', medium: '\x1b[33m', low: '\x1b[90m', off: '\x1b[0m' } : { high: '', medium: '', low: '', off: '' };
   for (const f of report) for (const x of f.findings) {
@@ -68,4 +79,4 @@ else {
   console.log(`\nScanned ${inputs.length} file(s), ${total} finding(s)${opt.fix ? ' (cleaned)' : ''}.`);
 }
 const need = { high: 3, medium: 2, low: 1, none: 99 }[opt.failOn];
-process.exit(!opt.fix && worst >= need ? 1 : 0);
+process.exit(readErrors ? 2 : (!opt.fix && worst >= need ? 1 : 0));

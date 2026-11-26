@@ -21,23 +21,30 @@ Text can carry content that no human sees but an AI model reads: a README, a pro
 | medium | Stray zero-width characters, invisible filler letters, invisible operators | Marks each one |
 | low | Soft hyphens, odd spaces, control characters, directional marks in Arabic text | Marks each one |
 
-Arabic and Persian joiners (ZWNJ/ZWJ between letters) and emoji sequences are not flagged, so right-to-left text and emoji do not produce noise.
+Arabic and Persian joiners (ZWNJ/ZWJ between letters), Indic conjunct joiners, emoji sequences (including flag tag sequences like England and Scotland) and Greek math symbols are not flagged, so right-to-left text, emoji and normal multilingual text do not produce noise.
 
 ## Use it
 
-**Browser:** open the live demo, or `index.html` locally. Paste text or drop a file. The right pane shows what is really in it. "Clean and copy" removes the hidden characters and fixes look-alike words. The page has a Content-Security-Policy with `connect-src 'none'`, so it cannot send your text anywhere.
+**Browser:** open the live demo, or `index.html` locally. Paste text or drop a file (one at a time). The right pane shows what is really in it. "Clean and copy" removes the hidden characters and fixes look-alike words. The page has a Content-Security-Policy with `connect-src 'none'`, so it cannot send your text anywhere.
 
-**CLI** (Node 14+, no dependencies):
+**CLI** (Node 14+, no dependencies). Run it straight from GitHub, no install:
+
+```sh
+npx github:eslam-tohamy2026/ghostscan README.md docs/
+```
+
+Or clone the repo and run `node cli.js`:
 
 ```sh
 node cli.js README.md docs/            # scan files and folders
 cat prompt.txt | node cli.js           # scan stdin
 node cli.js --json .                   # machine-readable
-node cli.js --fix --remove-comments .  # rewrite files cleaned
+node cli.js --fix --remove-comments .  # rewrite files cleaned (in place)
+cat prompt.txt | node cli.js --fix     # print the cleaned text to stdout
 node cli.js --fail-on high .           # exit 1 only on high findings
 ```
 
-Exit code is 1 when findings reach `--fail-on` (default `medium`), so it works as a CI step or pre-commit hook.
+Exit codes: `0` nothing at or above `--fail-on` (default `medium`), `1` findings, `2` usage or read error. That makes it a drop-in CI step or pre-commit hook. `--fix` rewrites files, so commit first.
 
 Output looks like:
 
@@ -53,7 +60,7 @@ Detection is pattern based. It does not catch every trick (for example text hidd
 ## Develop
 
 ```sh
-npm test    # 19 tests, no dependencies
+npm test    # 21 tests, no dependencies
 ```
 
 MIT license.

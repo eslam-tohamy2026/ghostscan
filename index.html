@@ -9,6 +9,7 @@
 <style>
 :root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--fg:#e6edf3;--mut:#8b949e;--hi:#ff5c5c;--med:#f0b429;--low:#6e7b8b;--ok:#3fb950;--acc:#7c9cff}
 *{box-sizing:border-box}
+html{color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:22px 28px 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:baseline}
 h1{margin:0;font-size:24px;letter-spacing:-.3px}h1 span{color:var(--acc)}
@@ -22,11 +23,12 @@ button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:
 .decoded{margin-top:10px;padding:10px 12px;background:#0b0e13;border-left:3px solid var(--hi);border-radius:4px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
 .decoded small{display:block;color:var(--mut);font-family:system-ui;margin-bottom:4px}
 main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 28px 14px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}header,.bar,#banner,main,section,footer{margin-left:0;margin-right:0}header,.bar,main,footer{padding-left:14px;padding-right:14px}#banner,section{margin-left:14px;margin-right:14px}section{overflow-x:auto}}
+.pane{min-width:0}
 .pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:300px}
 .pane h2{margin:0;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);border-bottom:1px solid var(--line)}
 textarea,#view{flex:1;margin:0;padding:12px 14px;background:transparent;color:var(--fg);border:0;outline:0;resize:none;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow:auto;min-height:260px;max-height:420px}
-.m{border-radius:3px;padding:0 3px;margin:0 1px;font-size:11px;font-weight:600;white-space:nowrap}
+.m{border-radius:3px;padding:0 3px;margin:0 1px;font-size:11px;font-weight:600;white-space:normal;word-break:break-word}
 .m.high{background:var(--hi);color:#200}.m.medium{background:var(--med);color:#221800}.m.low{background:var(--low);color:#fff}
 .h{background:#ff5c5c33;outline:1px solid var(--hi);border-radius:3px}
 .c{background:#f0b42933;outline:1px solid var(--med);border-radius:3px}
@@ -51,6 +53,7 @@ footer{padding:0 28px 30px;color:var(--mut);font-size:13px}
   <button id="file">Open files…</button>
   <button class="primary" id="cleanBtn">Clean and copy</button>
   <button id="clear">Clear</button>
+  <label style="align-self:center;color:var(--mut);font-size:13px"><input type="checkbox" id="rmc"> also remove HTML comments</label>
   <input type="file" id="picker" multiple hidden>
 </div>
 <div id="banner" class="good"><b>Waiting for text</b></div>

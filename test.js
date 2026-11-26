@@ -63,4 +63,11 @@ t('variation selector byte smuggling decodes', () => {
   const vs = [...'hello'].map(c => { const b = c.charCodeAt(0); return String.fromCodePoint(b < 16 ? 0xFE00 + b : 0xE0100 + b - 16); }).join('');
   assert.strictEqual(G.scan('x' + vs).findings[0].decoded, 'hello');
 });
+t('no false positives on emoji, flags, Indic, Greek math, Hebrew marks', () => {
+  const ok = ['\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}', '\u2122\uFE0F \u00A9\uFE0F \u2194\uFE0F', '\u0915\u094D\u200D\u0937', '\u0394t = 5 \u03BCm', '\u05E9\u05DC\u05D5\u05DD\u200E test'];
+  ok.forEach(x => { const r = G.scan(x); assert.ok(r.summary.high === 0 && r.summary.medium === 0, JSON.stringify(x)); });
+});
+t('many findings scan fast', () => {
+  const t0 = Date.now(); G.scan('word \u200B '.repeat(20000)); assert.ok(Date.now() - t0 < 1000);
+});
 console.log(`\n${n} tests passed`);

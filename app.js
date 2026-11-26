@@ -75,15 +75,25 @@
   $('sample').onclick = function () { inp.value = sampleText(); run(); };
   $('clear').onclick = function () { inp.value = ''; run(); };
   $('cleanBtn').onclick = function () {
-    var c = window.GhostScan.clean(inp.value, { removeComments: false });
+    var btn = $('cleanBtn'), before = inp.value;
+    var c = window.GhostScan.clean(before, { removeComments: $('rmc').checked });
+    var changed = c !== before;
     inp.value = c; run();
-    if (navigator.clipboard) navigator.clipboard.writeText(c).catch(function () {});
-    $('cleanBtn').textContent = 'Cleaned'; setTimeout(function () { $('cleanBtn').textContent = 'Clean and copy'; }, 1500);
+    var done = function (ok) {
+      btn.textContent = !changed ? (ok ? 'Nothing to clean, copied' : 'Nothing to clean') : ok ? 'Cleaned and copied' : 'Cleaned (copy failed: select the input and copy)';
+      setTimeout(function () { btn.textContent = 'Clean and copy'; }, 2500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(function () { done(true); }, function () { done(false); });
+    else done(false);
   };
   function readFiles(files) {
     var f = files[0]; if (!f) return;
     if (f.size > 5e6) { alert('File too large (5 MB max)'); return; }
-    f.text().then(function (t) { inp.value = t; run(); });
+    f.text().then(function (t) {
+      inp.value = t; run();
+      var note = '<div>Loaded <code>' + esc(f.name) + '</code>' + (files.length > 1 ? ' (first of ' + files.length + ' files; drop the others one at a time, or use the CLI for a whole folder)' : '') + '.</div>';
+      banner.innerHTML += note;
+    });
   }
   $('file').onclick = function () { $('picker').click(); };
   $('picker').onchange = function (e) { readFiles(e.target.files); };

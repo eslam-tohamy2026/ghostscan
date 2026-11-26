@@ -10,6 +10,14 @@
   function isArabic(cp) {
     return (cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) || (cp >= 0xFB50 && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF);
   }
+  function isHebrew(cp) { return cp >= 0x0590 && cp <= 0x05FF; }
+  function isIndic(cp) { return cp >= 0x0900 && cp <= 0x0DFF; }
+  // Characters that legitimately take a emoji/text variation selector (VS15/VS16).
+  function takesVS(cp) {
+    return cp === 0xA9 || cp === 0xAE || cp === 0x203C || cp === 0x2049 || cp === 0x2122 || cp === 0x2139 ||
+      (cp >= 0x2190 && cp <= 0x21FF) || (cp >= 0x2300 && cp <= 0x23FF) || cp === 0x24C2 || (cp >= 0x25A0 && cp <= 0x27BF) ||
+      (cp >= 0x2900 && cp <= 0x297F) || (cp >= 0x2B00 && cp <= 0x2BFF) || cp === 0x3030 || cp === 0x303D || cp === 0x3297 || cp === 0x3299 || cp >= 0x1F000;
+  }
   function isEmojiish(cp) {
     return cp >= 0x203C && (cp < 0x2100 || (cp >= 0x2190 && cp <= 0x2BFF) || cp >= 0x1F000) && !isArabic(cp);
   }
@@ -42,18 +50,20 @@
     if (cp >= 0x202A && cp <= 0x202E) return { type: 'bidi', sev: 'high', label: 'Bidi override/embedding' };
     if (cp >= 0x2066 && cp <= 0x2069) return { type: 'bidi', sev: 'high', label: 'Bidi isolate' };
     if (cp === 0x200E || cp === 0x200F || cp === 0x061C) {
-      var arabicCtx = isArabic(prev) || isArabic(next);
+      var arabicCtx = isArabic(prev) || isArabic(next) || isHebrew(prev) || isHebrew(next);
       return { type: 'bidi-mark', sev: arabicCtx ? 'low' : 'medium', label: 'Directional mark' };
     }
     if (cp === 0x200B || cp === 0x2060 || cp === 0x180E) return { type: 'zero-width', sev: 'medium', label: 'Zero-width character' };
     if (cp === 0x200C || cp === 0x200D) {
       if (isArabic(prev) && isArabic(next)) return null; // normal Arabic/Persian shaping
+      if (isIndic(prev) && isIndic(next)) return null; // normal Indic conjuncts
+      if (cp === 0x200C && isArabic(prev)) return { type: 'zero-width', sev: 'low', label: 'Zero-width non-joiner (after Arabic-script letter)' };
       if (cp === 0x200D && (isEmojiish(prev) || prev === 0xFE0F) && isEmojiish(next)) return null; // emoji sequence
       return { type: 'zero-width', sev: 'medium', label: cp === 0x200C ? 'Zero-width non-joiner' : 'Zero-width joiner' };
     }
     if (cp === 0xFEFF) return { type: 'zero-width', sev: 'medium', label: 'Zero-width no-break space / BOM' };
     if (cp >= 0xFE00 && cp <= 0xFE0F) {
-      if ((cp === 0xFE0F || cp === 0xFE0E) && prev >= 0x80 && isEmojiish(prev)) return null;
+      if ((cp === 0xFE0F || cp === 0xFE0E) && takesVS(prev)) return null;
       if (cp === 0xFE0F && (prev === 0x23 || prev === 0x2A || (prev >= 0x30 && prev <= 0x39))) return null; // keycap
       return { type: 'variation', sev: 'medium', label: 'Variation selector' };
     }
@@ -69,10 +79,16 @@
     return null;
   }
 
+  var lcCache = { text: null, starts: null };
   function lineCol(text, index) {
-    var line = 1, last = -1;
-    for (var i = 0; i < index; i++) if (text.charCodeAt(i) === 10) { line++; last = i; }
-    return { line: line, col: index - last };
+    if (lcCache.text !== text) {
+      var st = [-1];
+      for (var i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) st.push(i);
+      lcCache = { text: text, starts: st };
+    }
+    var a = lcCache.starts, lo = 0, hi = a.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (a[mid] < index) lo = mid; else hi = mid - 1; }
+    return { line: lo + 1, col: index - a[lo] };
   }
 
   function scan(text, opts) {
@@ -85,13 +101,22 @@
       cps.push([cp, i, len]);
       i += len;
     }
+    // Tag sequences that follow a black flag (England, Scotland, Wales flags) are legitimate emoji.
+    var okTag = {};
+    for (var z = 0; z < cps.length; z++) {
+      if (cps[z][0] === 0x1F3F4) {
+        var y = z + 1;
+        while (y < cps.length && cps[y][0] >= 0xE0020 && cps[y][0] <= 0xE007E) y++;
+        if (y > z + 1 && y < cps.length && cps[y][0] === 0xE007F && y - z - 1 <= 8) { for (var u = z + 1; u <= y; u++) okTag[u] = 1; }
+      }
+    }
     // 1. Per-character classification
     var runs = [];
     var cur = null;
     for (var k = 0; k < cps.length; k++) {
       var c = cps[k];
       var prev = k > 0 ? cps[k - 1][0] : 0, next = k + 1 < cps.length ? cps[k + 1][0] : 0;
-      var cl = classify(c[0], prev, next);
+      var cl = okTag[k] ? null : classify(c[0], prev, next);
       if (cl && c[0] === 0xFEFF && c[1] === 0) cl = null; // leading BOM is harmless
       if (cl) {
         var m = { index: c[1], length: c[2], cp: c[0], type: cl.type, sev: cl.sev, label: cl.label };
@@ -131,7 +156,9 @@
     while ((mt = re.exec(text))) {
       var w = mt[0], sc = {}, n = 0;
       for (var ch of w) { var s2 = script(ch.codePointAt(0)); if (s2) { if (!sc[s2]) { sc[s2] = 1; n++; } } }
-      if (n > 1 && sc.Latin) {
+      var hasLook = false;
+      if (n > 1 && sc.Latin) for (var ch3 of w) if (CONFUSABLE[ch3]) { hasLook = true; break; }
+      if (n > 1 && sc.Latin && hasLook) {
         var f2 = { type: 'homoglyph', severity: 'medium', label: 'Mixed-script word (look-alike letters)', index: mt.index, length: w.length, count: 1, codepoints: [], decoded: null, word: w };
         var fixed = '';
         for (var ch2 of w) {
