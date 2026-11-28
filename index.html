@@ -16,6 +16,7 @@ h1{margin:0;font-size:24px;letter-spacing:-.3px}h1 span{color:var(--acc)}
 header p{margin:0;color:var(--mut);flex:1;min-width:260px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 28px}
 button{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;max-width:260px}
 button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:600}
 #banner{margin:6px 28px;padding:14px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
 #banner.bad{border-color:var(--hi);background:#2a1517}#banner.warn{border-color:var(--med);background:#2a2412}#banner.good{border-color:var(--ok);background:#12231a}
@@ -51,7 +52,9 @@ footer{padding:0 28px 30px;color:var(--mut);font-size:13px}
 <div class="bar">
   <button id="sample">Load a poisoned sample</button>
   <button id="file">Open files…</button>
+  <select id="fileSel" hidden></select>
   <button class="primary" id="cleanBtn">Clean and copy</button>
+  <button id="dlBtn">Download cleaned</button>
   <button id="clear">Clear</button>
   <label style="align-self:center;color:var(--mut);font-size:13px"><input type="checkbox" id="rmc"> also remove HTML comments</label>
   <input type="file" id="picker" multiple hidden>
@@ -62,7 +65,7 @@ footer{padding:0 28px 30px;color:var(--mut);font-size:13px}
   <div class="pane"><h2>What is really in it</h2><div id="view"></div></div>
 </main>
 <section><h2>Findings</h2><div id="findings"></div></section>
-<footer>Markers: <span class="m high">high</span> <span class="m medium">medium</span> <span class="m low">low</span>. Arabic and Persian joiners and emoji sequences are not flagged. Detection is pattern based, so it can miss novel tricks.</footer>
+<footer>Markers: <span class="m high">high</span> <span class="m medium">medium</span> <span class="m low">low</span>. Arabic and Persian joiners and emoji sequences are not flagged. Styled letters, stacked diacritics and noncharacters are flagged too. Detection is pattern based, so it can miss novel tricks.</footer>
 <script src="ghostscan.js"></script>
 <script src="app.js"></script>
 </body>

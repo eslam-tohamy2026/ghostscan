@@ -1,10 +1,42 @@
 {
-  "name": "ghostscan",
-  "version": "1.0.0",
+  "bin": {
+    "ghostscan": "cli.js"
+  },
+  "bugs": {
+    "url": "https://github.com/eslam-tohamy2026/ghostscan/issues"
+  },
   "description": "Find invisible Unicode, hidden prompt injection, bidi tricks and look-alike letters in text and files. Offline.",
-  "bin": { "ghostscan": "cli.js" },
-  "main": "ghostscan.js",
-  "scripts": { "test": "node test.js" },
+  "engines": {
+    "node": ">=14"
+  },
+  "files": [
+    "ghostscan.js",
+    "cli.js",
+    "index.html",
+    "app.js",
+    "docs/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "homepage": "https://eslam-tohamy2026.github.io/ghostscan/",
+  "keywords": [
+    "unicode",
+    "prompt-injection",
+    "security",
+    "trojan-source",
+    "ascii-smuggling",
+    "linter"
+  ],
   "license": "MIT",
-  "keywords": ["unicode", "prompt-injection", "security", "trojan-source", "ascii-smuggling", "linter"]
+  "main": "ghostscan.js",
+  "name": "ghostscan",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eslam-tohamy2026/ghostscan.git"
+  },
+  "scripts": {
+    "test": "node test.js"
+  },
+  "version": "2.0.0"
 }
